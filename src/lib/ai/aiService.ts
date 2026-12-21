@@ -40,32 +40,34 @@ export interface AIResponse {
 // Available AI models configuration
 export const AI_MODELS: Record<string, AIModel> = {
   // Claude Models (Primary)
-  'claude-sonnet-4-0': {
-    id: 'claude-sonnet-4-0',
-    name: 'Claude 4 Sonnet',
+  // costPer1kTokens is the input price. The retired IDs this table used to
+  // list (claude-sonnet-4-0, claude-3-5-*) now 404, so they were replaced.
+  'claude-sonnet-5-6': {
+    id: 'claude-sonnet-5-6',
+    name: 'Claude Sonnet 5.6',
     provider: 'claude',
-    description: 'Claude Sonnet 4 (alias) — auto-tracks latest 4.0 series',
-    contextLength: 200000,
-    costPer1kTokens: 0.003,
+    description: 'Current Sonnet: balanced speed and quality',
+    contextLength: 1000000,
+    costPer1kTokens: 0.002, // price unverified 2026-12-21 (copied from Sonnet 5.5, $2/$10 per MTok)
     capabilities: ['text', 'analysis', 'code', 'reasoning'],
     isDefault: true
   },
-  'claude-3-5-sonnet-20241022': {
-    id: 'claude-3-5-sonnet-20241022',
-    name: 'Claude 3.5 Sonnet',
+  'claude-opus-5-6': {
+    id: 'claude-opus-5-6',
+    name: 'Claude Opus 5.6',
     provider: 'claude',
-    description: 'Previous gen Claude model',
-    contextLength: 200000,
-    costPer1kTokens: 0.003,
+    description: 'Most capable Claude model (needs 30-day data retention on the Anthropic org)',
+    contextLength: 1000000,
+    costPer1kTokens: 0.004, // price unverified 2026-12-21 (copied from Opus 5.5, $4/$20 per MTok)
     capabilities: ['text', 'analysis', 'code', 'reasoning']
   },
-  'claude-3-5-haiku-20241022': {
-    id: 'claude-3-5-haiku-20241022', 
-    name: 'Claude 3.5 Haiku',
+  'claude-haiku-5-5': {
+    id: 'claude-haiku-5-5',
+    name: 'Claude Haiku 5.5',
     provider: 'claude',
     description: 'Fast and efficient Claude model',
-    contextLength: 200000,
-    costPer1kTokens: 0.0008,
+    contextLength: 1000000,
+    costPer1kTokens: 0.0001, // $0.10/$0.50 per MTok up to 100K-token prompts
     capabilities: ['text', 'analysis', 'speed']
   },
   // OpenAI Models (Secondary)
@@ -91,7 +93,7 @@ export const AI_MODELS: Record<string, AIModel> = {
 
 export class AIService {
   private static instance: AIService;
-  private defaultModel: string = 'claude-sonnet-4-0';
+  private defaultModel: string = 'claude-sonnet-5-6';
 
   private constructor() {}
 

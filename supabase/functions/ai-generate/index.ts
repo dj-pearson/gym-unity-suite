@@ -166,9 +166,17 @@ async function callClaudeAPI(
     content: msg.content
   }));
 
+  // Current Claude models reject assistant prefill (a final assistant turn).
+  if (claudeMessages.length > 0 && claudeMessages[claudeMessages.length - 1].role === 'assistant') {
+    throw new Error('Invalid messages: the last message must be from the user');
+  }
+
+  // Sonnet/Opus 5.6 always think, and thinking counts against max_tokens, so
+  // keep enough room for the visible answer. temperature is never sent: these
+  // models reject it.
   const requestBody = {
-    model: model,
-    max_tokens: maxTokens,
+    model: resolveClaudeModel(model),
+    max_tokens: Math.max(maxTokens, MIN_CLAUDE_MAX_TOKENS),
     messages: claudeMessages,
     ...(systemMessage && { system: systemMessage.content })
   };
@@ -192,11 +200,39 @@ async function callClaudeAPI(
   }
 
   const data = await response.json();
-  
+
+  // A refusal comes back as HTTP 200; treat it as a failure, not empty text.
+  if (data.stop_reason === 'refusal') {
+    throw new Error('Claude declined the request (stop_reason: refusal)');
+  }
+
+  // content[0] may be a thinking block; read the text blocks by type.
+  const text = (Array.isArray(data.content) ? data.content : [])
+    .filter((b: any) => b?.type === 'text' && typeof b.text === 'string')
+    .map((b: any) => b.text)
+    .join('');
+  if (!text) {
+    throw new Error(`Claude returned no text (stop_reason: ${data.stop_reason ?? 'unknown'})`);
+  }
+
   return {
-    content: data.content[0]?.text || '',
+    content: text,
     usage: data.usage
   };
+}
+
+const MIN_CLAUDE_MAX_TOKENS = 4000;
+
+// Maps any Claude family name, including retired IDs saved in a browser's
+// localStorage or the ai_model_settings table, to the current model of that
+// family. Non-Claude names and claude-fable-* pass through unchanged.
+function resolveClaudeModel(name: string): string {
+  const n = name.trim().toLowerCase();
+  if (!n.startsWith('claude-') || n.startsWith('claude-fable')) return name;
+  if (n.includes('haiku')) return 'claude-haiku-5-5';
+  if (n.includes('opus')) return 'claude-opus-5-6';
+  if (n.includes('sonnet')) return 'claude-sonnet-5-6';
+  return name;
 }
 
 async function callOpenAIAPI(
